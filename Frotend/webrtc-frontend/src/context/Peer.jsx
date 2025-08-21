@@ -56,12 +56,27 @@ const PeerProvider = (props) => {
         if (isCaller) {
             peer.addTransceiver('video', { direction: 'sendrecv' });
             peer.addTransceiver('audio', { direction: 'sendrecv' });
+            peer.addTransceiver('video', { direction: 'sendrecv' });
         }
 
         peerTrackDetails.current[socketId] = {}
 
         peer.ontrack = (event) => {
             console.log("type", event);
+            
+            setRemoteStream(prev => {
+                const newMap = new Map(prev);
+                const mapValue = newMap.get(socketId) || {};
+                peer.getReceivers().forEach((receiver) => {
+                    if (receiver.mid === transceiver.mid) {
+                        mapValue[transceiver.mid] = receiver.track;
+                    }
+                })
+                mapValue[transceiver.mid] = track;
+                newMap.set(socketId, mapValue);
+                return newMap;
+            })
+            
             const track = event.track;
             // const ev = event;
             const transceiver = event.transceiver;
@@ -93,18 +108,7 @@ const PeerProvider = (props) => {
                 console.log("Track ended.");
             };
 
-            setRemoteStream(prev => {
-                const newMap = new Map(prev);
-                const mapValue = newMap.get(socketId) || {};
-                peer.getReceivers().forEach((receiver) => {
-                    if (receiver.mid === transceiver.mid) {
-                        mapValue[transceiver.mid] = receiver.track;
-                    }
-                })
-                mapValue[transceiver.mid] = track;
-                newMap.set(socketId, mapValue);
-                return newMap;
-            })
+           
         }
 
 
@@ -203,6 +207,10 @@ const PeerProvider = (props) => {
         const peer = await createPeerConnection(socketId, false);
         await peer.setRemoteDescription(offer);
 
+        peer.getTransceivers().forEach((transceiver) => {
+            transceiver.direction = "sendrecv";
+        })
+
         peerNegotiationDetails.current[socketId].isMakingOffer = true;
 
         const answer = await peer.createAnswer();
@@ -211,6 +219,7 @@ const PeerProvider = (props) => {
         peerNegotiationDetails.current[socketId].isMakingOffer = false;
         peerNegotiationDetails.current[socketId].initialNegotiation = true;
         await completeQueue();
+
 
         console.log("answer", answer);
         return answer;
@@ -230,64 +239,7 @@ const PeerProvider = (props) => {
 
         await completeQueue();
 
-        peer.getTransceivers().forEach((transceiver) => {
-            console.log("i itereate");
-            transceiver.receiver.track.onunmute = () => {
-                console.log("rec track is active");
-            }
-
-            transceiver.receiver.track.onmute = () => {
-                console.log("rec track is muted");
-            }
-        })
-
         console.log(peer.getTransceivers());
-        // peer.ontrack = (event) => {
-        //     console.log("type", event);
-        //     const track = event.track;
-        //     // const ev = event;
-        //     const transceiver=event.transceiver;
-        //     track.onunmute = () => {
-        //         console.log("Track became active:", track.kind,transceiver);
-
-        //         console.log(peer.getTransceivers());
-        //         setRemoteStream(prev => {
-        //             const newMap = new Map(prev);
-        //             const mapValue = newMap.get(socketId) || {};
-        //             peer.getReceivers().forEach((receiver) => {
-        //                 if(receiver.mid === transceiver.mid){
-        //                     mapValue[transceiver.mid] = receiver.track;
-        //                 }
-        //             })
-        //             mapValue[transceiver.mid] = track;
-        //             newMap.set(socketId, mapValue);
-        //             return newMap;
-        //         })
-        //         // videoRef.current.srcObject = event.streams[0];
-        //     };
-
-        //     track.onmute = () => {
-        //         console.log("Track muted (no frames coming).");
-        //         console.log(peer.getTransceivers());
-        //     };
-
-        //     track.onended = () => {
-        //         console.log("Track ended.");
-        //     };
-
-        //     setRemoteStream(prev => {
-        //         const newMap = new Map(prev);
-        //         const mapValue = newMap.get(socketId) || {};
-        //         peer.getReceivers().forEach((receiver) => {
-        //             if(receiver.mid === transceiver.mid){
-        //                 mapValue[transceiver.mid] = receiver.track;
-        //             }
-        //         })
-        //         mapValue[transceiver.mid] = track;
-        //         newMap.set(socketId, mapValue);
-        //         return newMap;
-        //     })
-        // }
     }
 
     const handleNego = async (offer, socketId) => {
@@ -346,18 +298,43 @@ const PeerProvider = (props) => {
                     if (transreciever.mid === "0") {
                         stream.getTracks().forEach((track) => {
                             if (track.kind === mediaKind) {
+                                console.log(transreciever.sender);
                                 transreciever.sender.replaceTrack(track);
-
+                                console.log(transreciever.sender);
                             }
                         })
                     }
                 })
             }
             else if (mediaType === "mic") {
-                const transreciever = value.getTransceivers()[1];
+                // const transreciever = value.getTransceivers()[1];
+
+                value.getTransceivers().forEach((transreciever) => {
+                    if (transreciever.mid === "1") {
+                        stream.getTracks().forEach((track) => {
+                            if (track.kind === mediaKind) {
+                                console.log(transreciever.sender);
+                                transreciever.sender.replaceTrack(track);
+                                console.log(transreciever.sender);
+                            }
+                        })
+                    }
+                })
             }
             else {
-                const transreciever = value.getTransceivers()[2];
+                // const transreciever = value.getTransceivers()[2];
+                console.log("screen will sending");
+                value.getTransceivers().forEach((transreciever) => {
+                    if (transreciever.mid === "2") {
+                        stream.getTracks().forEach((track) => {
+                            if (track.kind === mediaKind) {
+                                console.log(transreciever.sender);
+                                transreciever.sender.replaceTrack(track);
+                                console.log(transreciever.sender);
+                            }
+                        })
+                    }
+                })
             }
             console.log("after", value.getTransceivers());
         })
@@ -368,6 +345,10 @@ const PeerProvider = (props) => {
         console.log("remove track is called ");
         peerConnections.current.forEach((value, key) => {
             console.log(key, value.getTransceivers());
+            value.getTransceivers().forEach((transreciever) => {
+                transreciever.sender?.track.stop();
+                console.log(transreciever.sender.track);
+            })
         })
     }
 
@@ -377,7 +358,7 @@ const PeerProvider = (props) => {
         const peer = peerConnections.current.get(fromId);
         if (!peer) return;
 
-        console.log("ice try to adding", ev);
+        // console.log("ice try to adding", ev);
         if (peer.remoteDescription && peer.remoteDescription.type) {
             try {
                 await peer.addIceCandidate(ev);

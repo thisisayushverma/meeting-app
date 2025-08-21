@@ -12,7 +12,7 @@ function RemoteVid({ value }) {
     const camStream = useRef(new MediaStream());
     const micSteam = new MediaStream();
     const combineStream = new MediaStream();
-    const screenStream = new MediaStream();
+    const screenStream = useRef(new MediaStream());
     const tempRemoteStream = remoteStream.get(value);
     
     
@@ -31,22 +31,16 @@ function RemoteVid({ value }) {
                     // camStream.current=key[1];
                 }
                 else if (key[0] === '1') {
-                    // if (micSteam.getTracks().length === 0) {
-                    //     micSteam.addTrack(key[1]);
-                    // }
-                    // else {
-                    //     micSteam.removeTrack(micSteam.getTracks()[0]);
-                    //     micSteam.addTrack(key[1]);
-                    // }
+                    console.log("hello from remote audio",key[1]);
+                    const oldTrack = camStream.current.getTracks().find(t => t.kind === key[1].kind);
+                    if(oldTrack) camStream.current.removeTrack(oldTrack);
+                    camStream.current.addTrack(key[1]);
                 }
                 else if (key[0] === '2') {
-                    // if (screenStream.getTracks().length === 0) {
-                    //     screenStream.addTrack(key[1].track);
-                    // }
-                    // else {
-                    //     screenStream.removeTrack(screenStream.getTracks()[0]);
-                    //     screenStream.addTrack(key[1].track);
-                    // }
+                    console.log("hello from remote screen",key[1]);
+                    const oldTrack = screenStream.current.getTracks().find(t => t.kind === key[1].kind);
+                    if(oldTrack) screenStream.current.removeTrack(oldTrack);
+                    screenStream.current.addTrack(key[1]);
                 }
             })
     
@@ -64,7 +58,7 @@ function RemoteVid({ value }) {
 
         
         if(camStream.current)   camRef.current.srcObject = camStream.current;
-
+        if(screenStream.current) screenRef.current.srcObject = screenStream.current;
         // return () => {
         //     camStream.current.getTracks().forEach((track) => {
         //         track.stop();
@@ -79,8 +73,9 @@ function RemoteVid({ value }) {
     return (
         <div >
             {
-                <div className='w-[150px] h-[150px] border-2'>
-                    <video ref={camRef} autoPlay  />
+                <div className='h-[150px] border-2 flex gap-2'>
+                    <video ref={camRef} autoPlay  className='border-2 h-[150px] w-[200px]' />
+                    <video ref={screenRef} autoPlay className='border-2 h-[150px] w-[200px]' />
                 </div>
             }
         </div>

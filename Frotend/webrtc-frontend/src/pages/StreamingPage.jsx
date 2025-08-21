@@ -123,15 +123,6 @@ function StreamingPage() {
         const handleCamToggle = async () => {
             console.log("for camera");
             console.log("cam", cam, "mic", mic);
-            // localStream.current.getTracks().map((track) => {
-            //     if (track.kind === "video") {
-            //         track.stop();
-            //     }
-            // })
-
-            // if (cam || mic) {
-            //     localStream.current = await openMediaDevices({ video: cam, audio: mic });
-            // }
 
             if (cam) {
                 const tempStream = await openMediaDevices({ video: true });
@@ -161,13 +152,20 @@ function StreamingPage() {
         const handleMicToggle = async () => {
             console.log("for mic");
             console.log("cam", cam, "mic", mic);
-            localStream.current.getTracks().map((track) => {
-                track.stop();
-            })
-            if (cam || mic) {
-                localStream.current = await openMediaDevices({ video: cam, audio: mic });
+            if (mic) {
+                const tempStream = await openMediaDevices({ audio:true });
+                localStream.current.addTrack(tempStream.getTracks()[0]);
+                addTrackInEachSocket(localStream.current, "mic", "audio")
             }
-
+            else {
+                localStream.current.getTracks().map((track) => {
+                    if (track.kind === "audio") {
+                        track.stop();
+                        localStream.current.removeTrack(track);
+                    }
+                })
+                removeTrackInEachSocket("mic");
+            }
             vidRef.current.srcObject = localStream.current;
             console.log("upadted tack of mic", localStream.current.getTracks());
 
@@ -220,10 +218,8 @@ function StreamingPage() {
                         displaySurface: 'application' | 'browser' | 'monitor' | 'window'
                     }
                 })
-                scStream.getTracks()[0].type = "screen";
-                screenRef.current.srcObject = scStream;
-                screenStream.current = scStream;
-                addTrackInEachSocket(screenStream, scStream.getTracks()[0], 'screen');
+                screenStream.current.addTrack(scStream.getTracks()[0]);
+                addTrackInEachSocket(screenStream.current, "screen",'video');
             }
             else {
                 const getStream = screenStream.current;
@@ -236,6 +232,7 @@ function StreamingPage() {
                 // screenStream.current.getTracks()[0].enabled = false;
                 removeTrackInEachSocket('screen');
             }
+            screenRef.current.srcObject = screenStream.current;
         }
         onScreenSettingChange();
     }, [screen])
